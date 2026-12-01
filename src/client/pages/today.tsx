@@ -7,6 +7,7 @@ import { api, invalidate, useQuery } from '../lib/api.ts';
 import { useToast } from '../lib/toast.tsx';
 import { Button, Card, EmptyState, ErrorState, Input, LoadingList, Select } from '../components/ui.tsx';
 import { TaskCard, useTaskActions } from '../components/task-bits.tsx';
+import { convertEstimate, estimateMinutes, type EstimateUnit } from '../lib/estimates.ts';
 
 interface TodayData {
   today: string;
@@ -20,6 +21,7 @@ function QuickAdd({ today }: { today: string }) {
   const toast = useToast();
   const [title, setTitle] = useState('');
   const [estimate, setEstimate] = useState('');
+  const [estimateUnit, setEstimateUnit] = useState<EstimateUnit>('hours');
   const [priority, setPriority] = useState<Priority>('medium');
   const [saving, setSaving] = useState(false);
   const submit = async (e: FormEvent) => {
@@ -29,7 +31,7 @@ function QuickAdd({ today }: { today: string }) {
     try {
       await api('/api/tasks', {
         method: 'POST',
-        body: { title: title.trim(), plannedDate: today, priority, estimateMinutes: estimate ? Number(estimate) : null },
+        body: { title: title.trim(), plannedDate: today, priority, estimateMinutes: estimateMinutes(estimate, estimateUnit) },
       });
       setTitle('');
       setEstimate('');
@@ -45,9 +47,18 @@ function QuickAdd({ today }: { today: string }) {
     <form onSubmit={submit} className="flex flex-col gap-2 sm:flex-row" aria-label="Adicionar tarefa para hoje">
       <label htmlFor="quick-title" className="sr-only">Título da nova tarefa</label>
       <Input id="quick-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="O que você precisa fazer hoje?" maxLength={300} className="sm:flex-1" />
-      <div className="flex gap-2">
-        <label htmlFor="quick-est" className="sr-only">Estimativa em minutos</label>
-        <Input id="quick-est" type="number" min={0} step={5} inputMode="numeric" value={estimate} onChange={(e) => setEstimate(e.target.value)} placeholder="min" className="w-20" />
+      <div className="flex flex-wrap gap-2">
+        <label htmlFor="quick-est" className="sr-only">Estimativa em {estimateUnit === 'hours' ? 'horas' : 'minutos'}</label>
+        <Input id="quick-est" type="number" min={0} max={estimateUnit === 'hours' ? 168 : 10080} step={estimateUnit === 'hours' ? 'any' : 1} inputMode="decimal" value={estimate} onChange={(e) => setEstimate(e.target.value)} placeholder={estimateUnit === 'hours' ? 'ex.: 1,5' : 'ex.: 90'} className="w-24" />
+        <label htmlFor="quick-est-unit" className="sr-only">Unidade da estimativa</label>
+        <Select id="quick-est-unit" value={estimateUnit} onChange={(e) => {
+          const unit = e.target.value as EstimateUnit;
+          setEstimate(convertEstimate(estimate, estimateUnit, unit));
+          setEstimateUnit(unit);
+        }} className="w-28">
+          <option value="hours">Horas</option>
+          <option value="minutes">Minutos</option>
+        </Select>
         <label htmlFor="quick-prio" className="sr-only">Prioridade</label>
         <Select id="quick-prio" value={priority} onChange={(e) => setPriority(e.target.value as Priority)} className="w-28 min-w-0">
           {PRIORITIES.map((p) => (

@@ -8,6 +8,7 @@ import { useToast } from '../lib/toast.tsx';
 import { formatDateTime } from '../lib/utils.ts';
 import { Badge, Button, Dialog, ErrorState, Field, Input, LoadingList, Select, Textarea } from './ui.tsx';
 import { useTaskActions } from './task-bits.tsx';
+import { convertEstimate, estimateMinutes, type EstimateUnit } from '../lib/estimates.ts';
 
 interface FormValues {
   title: string;
@@ -16,10 +17,11 @@ interface FormValues {
   plannedDate: string;
   dueDate: string;
   estimate: string;
+  estimateUnit: EstimateUnit;
 }
 
 function toBody(v: FormValues, includeContent: boolean) {
-  const est = v.estimate.trim() === '' ? null : Number(v.estimate);
+  const est = estimateMinutes(v.estimate, v.estimateUnit);
   return {
     ...(includeContent ? { title: v.title.trim(), description: v.description } : {}),
     priority: v.priority,
@@ -46,8 +48,18 @@ function TaskFields({ v, set, contentLocked }: { v: FormValues; set: (p: Partial
           ))}
         </Select>
       </Field>
-      <Field label="Estimativa (minutos)" htmlFor={`${id}-est`}>
-        <Input id={`${id}-est`} type="number" min={0} max={10080} step={5} inputMode="numeric" value={v.estimate} onChange={(e) => set({ estimate: e.target.value })} placeholder="ex.: 45" />
+      <Field label="Tempo estimado" htmlFor={`${id}-est`} hint="Ex.: 1,5 hora equivale a 1h30. Valores arredondados ao minuto mais próximo.">
+        <div className="flex gap-2">
+          <Input id={`${id}-est`} type="number" min={0} max={v.estimateUnit === 'hours' ? 168 : 10080} step={v.estimateUnit === 'hours' ? 'any' : 1} inputMode="decimal" value={v.estimate} onChange={(e) => set({ estimate: e.target.value })} placeholder={v.estimateUnit === 'hours' ? 'ex.: 1,5' : 'ex.: 90'} className="min-w-0 flex-1" />
+          <label htmlFor={`${id}-est-unit`} className="sr-only">Unidade da estimativa</label>
+          <Select id={`${id}-est-unit`} value={v.estimateUnit} onChange={(e) => {
+            const unit = e.target.value as EstimateUnit;
+            set({ estimate: convertEstimate(v.estimate, v.estimateUnit, unit), estimateUnit: unit });
+          }} className="w-28">
+            <option value="hours">Horas</option>
+            <option value="minutes">Minutos</option>
+          </Select>
+        </div>
       </Field>
       <Field label="Data planejada (quando fazer)" htmlFor={`${id}-plan`}>
         <Input id={`${id}-plan`} type="date" value={v.plannedDate} onChange={(e) => set({ plannedDate: e.target.value })} />
@@ -61,7 +73,7 @@ function TaskFields({ v, set, contentLocked }: { v: FormValues; set: (p: Partial
 
 export function CreateTaskDialog({ open, onClose, defaultDate }: { open: boolean; onClose: () => void; defaultDate?: string | null }) {
   const toast = useToast();
-  const empty: FormValues = { title: '', description: '', priority: 'medium', plannedDate: defaultDate ?? '', dueDate: '', estimate: '' };
+  const empty: FormValues = { title: '', description: '', priority: 'medium', plannedDate: defaultDate ?? '', dueDate: '', estimate: '', estimateUnit: 'hours' };
   const [v, setV] = useState(empty);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
@@ -113,7 +125,8 @@ export function TaskDetailDialog({ taskId }: { taskId: string | null }) {
         priority: task.priority,
         plannedDate: task.plannedDate ?? '',
         dueDate: task.dueDate ?? '',
-        estimate: task.estimateMinutes?.toString() ?? '',
+        estimate: convertEstimate(task.estimateMinutes?.toString() ?? '', 'minutes', 'hours'),
+        estimateUnit: 'hours',
       });
   }, [task?.id, task?.updatedAt]);
   const close = () => setTaskParam(null);
