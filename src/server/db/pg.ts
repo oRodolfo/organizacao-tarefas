@@ -199,13 +199,12 @@ export class Connection {
       if (answer === 'S') {
         const verify = cfg.sslmode === 'verify-full' || cfg.sslmode === 'verify-ca';
         socket = await new Promise((resolve, reject) => {
-          const t = tls.connect({
-            socket,
-            servername: net.isIP(cfg.host) ? undefined : cfg.host,
-            rejectUnauthorized: verify,
-            ca: cfg.sslRootCert ? fs.readFileSync(cfg.sslRootCert) : undefined,
-            checkServerIdentity: cfg.sslmode === 'verify-ca' ? () => undefined : undefined,
-          });
+          // Só inclui opções definidas: o Node rejeita, por exemplo, checkServerIdentity: undefined.
+          const options: tls.ConnectionOptions = { socket, rejectUnauthorized: verify };
+          if (!net.isIP(cfg.host)) options.servername = cfg.host;
+          if (cfg.sslRootCert) options.ca = fs.readFileSync(cfg.sslRootCert);
+          if (cfg.sslmode === 'verify-ca') options.checkServerIdentity = () => undefined;
+          const t = tls.connect(options);
           t.once('secureConnect', () => resolve(t));
           t.once('error', reject);
         });
