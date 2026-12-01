@@ -1,0 +1,42 @@
+{
+  "name": "organizacao-tarefas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Planejamento pessoal para desenvolvedores, integrado ao GitHub (Meu dia, Quadro, Planejamento).",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "build:vercel": "node scripts/build-vercel.ts",
+    "dev": "node scripts/build.ts --watch",
+    "dev:server": "node --watch src/server/index.ts",
+    "start": "node src/server/index.ts",
+    "db:migrate": "node scripts/migrate.ts",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.client.json",
+    "typecheck:server": "tsc -p tsconfig.json",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:unit": "node --test --test-reporter=spec \"tests/unit/**/*.test.ts\"",
+    "test:integration": "node --test --test-concurrency=1 --test-reporter=spec \"tests/integration/**/*.test.ts\"",
+    "test:e2e": "node scripts/build.ts && playwright test -c tests/e2e/playwright.config.ts"
+  },
+  "dependencies": {
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "react-icons": "5.7.0",
+    "tailwind-merge": "3.6.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.3",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "esbuild": "0.28.2",
+    "playwright": "1.63.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "6.0.3"
+  }
+}

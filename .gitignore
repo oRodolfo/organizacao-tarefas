@@ -1,0 +1,8 @@
+node_modules/
+public/
+.env
+*.pem
+test-results/
+playwright-report/
+.vercel/
+*.tar.gz
